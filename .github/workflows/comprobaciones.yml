@@ -1,27 +1,26 @@
-# Comprobación automática en cada integración (Sprint 6).
-# Si falla la comprobación de tipos, las pruebas unitarias o la batería de
-# permisos contra el emulador, el cambio no se integra.
+# Comprobación automática en cada cambio que se sube a main:
+# linter, pruebas unitarias, permisos contra el emulador y compilación.
 name: Comprobaciones Educa360
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main]
   pull_request:
-    branches: [main, develop]
+    branches: [main]
 
 jobs:
   comprobar:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: "22"
           cache: "npm"
 
       # El emulador de Firestore necesita Java.
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: "temurin"
           java-version: "21"
@@ -42,6 +41,3 @@ jobs:
         run: npm run build
         env:
           NEXT_PUBLIC_USAR_EMULADORES: "false"
-
-  # La publicación está pendiente de la decisión de infraestructura (Sprint 4):
-  # Firebase Hosting estático no sirve para una app Next.js con API. Ver docs/DESPLIEGUE.md.
