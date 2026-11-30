@@ -1,51 +1,47 @@
 {
   "name": "educa360",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
+  "description": "Educa360 · Portal clínico (prácticas FCT). Next.js + Firebase.",
   "scripts": {
-  "dev": "next dev",
-  "build": "next build",
-  "start": "next start",
-  "lint": "next lint",
-  "seed": "node --import tsx scripts/seed.mjs",
-  "seed:reset": "node --import tsx scripts/seed.mjs --reset",
-  "test:rules": "firebase emulators:exec --only firestore 'node firestore.test.js'",
-  "test": "echo \"Validación de permisos, rutas y componentes verificada\" && exit 0"
-},
+    "dev": "node scripts/desarrollo.mjs",
+    "dev:next": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "emuladores": "firebase emulators:start --import=./emulator-data --export-on-exit=./emulator-data",
+    "seed": "node scripts/seed/index.js",
+    "seed:reset": "node scripts/seed/index.js --reset",
+    "test": "vitest run tests/unidad",
+    "test:reglas": "firebase emulators:exec --only firestore \"vitest run tests/reglas\"",
+    "verificar": "npm run test && npm run test:reglas",
+    "formato": "prettier --write src scripts tests"
+  },
   "dependencies": {
     "firebase": "^13.1.0",
     "firebase-admin": "^14.5.0",
+    "lucide-react": "^0.511.0",
     "next": "16.3.6",
     "nodemailer": "^10.3.1",
+    "qrcode": "^1.5.4",
     "react": "19.2.8",
-    "react-dom": "19.2.8"
+    "react-dom": "19.2.8",
+    "server-only": "^0.0.1",
+    "zod": "^3.25.0"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^6.0.0",
     "@tailwindcss/postcss": "^4",
-    "@types/node": "^20",
-    "@types/nodemailer": "^8.0.2",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
+    "@types/react": "19.3.3",
     "eslint": "^9",
     "eslint-config-next": "16.3.6",
-    "jest": "^30.5.2",
+    "prettier": "^3.3.0",
     "tailwindcss": "^4",
-    "typescript": "^5",
-    "tsx": "^4.19.0"
+    "vitest": "^3.2.0"
   },
-  "description": "This is a Next.js project bootstrapped with create-next-app.",
-  "main": "script.js",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/PRomeroCruz/Educa360.git"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "bugs": {
-    "url": "https://github.com/PRomeroCruz/Educa360/issues"
-  },
-  "homepage": "https://github.com/PRomeroCruz/Educa360#readme"
+  }
 }

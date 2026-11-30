@@ -1,14 +1,5 @@
 {
   "projects": {
     "default": "educa360-dev"
-  },
-  "targets": {
-    "educa360-dev": {
-      "hosting": {
-        "educa360-dev": [
-          "educa360-dev"
-        ]
-      }
-    }
   }
 }
