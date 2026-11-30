@@ -37,6 +37,7 @@
     "@firebase/rules-unit-testing": "^6.0.0",
     "@playwright/test": "^1.55.0",
     "@tailwindcss/postcss": "^4",
+    "@types/react": "19.3.3",
     "eslint": "^9",
     "eslint-config-next": "16.3.6",
     "prettier": "^3.3.0",
