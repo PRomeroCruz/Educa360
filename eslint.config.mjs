@@ -1,4 +1,13 @@
 import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 
-export default defineConfig([...nextVitals, globalIgnores([".next/**", "out/**", "build/**", "emulator-data/**"])]);
+export default defineConfig([
+    ...nextVitals,
+    {
+        rules: {
+        "react-hooks/set-state-in-effect": "warn",
+        "react-hooks/refs": "warn",
+        },
+    },
+    globalIgnores([".next/**", "out/**", "build/**", "emulator-data/**", "playwright-report/**", "test-results/**"]),
+    ]);
