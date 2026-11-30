@@ -1,107 +1,199 @@
 rules_version = '2';
+
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function getRol() {
-      return (request.auth != null && request.auth.token != null && request.auth.token.keys().hasAll(['rol'])) 
-        ? request.auth.token.rol 
-        : '';
+    // ---------- Funciones ----------
+
+    function autenticado() {
+      return request.auth != null && request.auth.token.email_verified == true;
     }
 
-    // 1. GESTIÓN DE USUARIOS Y ACCESOS
+    function rol() {
+      return autenticado() && request.auth.token.rol is string ? request.auth.token.rol : '';
+    }
+
+    function es(r) {
+      return rol() == r;
+    }
+
+    // El segundo factor vale para el inicio de sesión en que se verificó.
+    function segundoFactor() {
+      return request.auth.token.mfaAt is number
+        && request.auth.token.mfaAt >= request.auth.token.auth_time;
+    }
+
+    function ruta(coleccion, id) {
+      return /databases/$(database)/documents/$(coleccion)/$(id);
+    }
+
+    function cuentaActiva() {
+      return get(ruta('usuarios', request.auth.uid)).data.activo == true;
+    }
+
+    // Relación asistencial vigente entre el profesional que pide y el paciente.
+    function relacionVigente(pacienteId) {
+      let id = request.auth.uid + '_' + pacienteId;
+      return exists(ruta('relaciones', id))
+        && (get(ruta('relaciones', id)).data.hasta == null
+            || get(ruta('relaciones', id)).data.hasta > request.time);
+    }
+
+    function profesionalClinico(pacienteId) {
+      return es('profesional') && segundoFactor() && relacionVigente(pacienteId);
+    }
+
+    // Ficha de paciente asociada a la cuenta que pide.
+    function esMiPaciente(pacienteId) {
+      return es('paciente') && get(ruta('usuarios', request.auth.uid)).data.pacienteId == pacienteId;
+    }
+
+    // ---------- Catálogo público ----------
+
+    match /sedes/{id} { allow read: if true; allow write: if false; }
+    match /especialidades/{id} { allow read: if true; allow write: if false; }
+    match /servicios/{id} { allow read: if true; allow write: if false; }
+    // Parte pública de la ficha del profesional (Sprint 7).
+    match /profesionales/{id} { allow read: if true; allow write: if false; }
+    match /contenidos_publicados/{slug} { allow read: if true; allow write: if false; }
+
+    // Parte interna: solo la clínica (administración).
+    match /profesionales_internos/{id} {
+      allow read: if es('administracion');
+      allow write: if false;
+    }
+
+    // ---------- Cuentas ----------
+
     match /usuarios/{uid} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null && (
-        request.auth.uid == uid || 
-        getRol() == 'admin' ||
-        getRol() == 'admin_sistema'
-      );
+      // Cada uno lee su propio perfil. El rol lo escribe solo el servidor.
+      allow read: if autenticado() && request.auth.uid == uid;
+      allow write: if false;
     }
 
-    // 2. PACIENTES
+    match /segundo_factor/{uid} { allow read, write: if false; }
+    // Contadores de intentos (límite de peticiones): solo el servidor.
+    match /limites/{id} { allow read, write: if false; }
+    match /correos/{id} { allow read, write: if false; }
+
+    // ---------- Pacientes y citas ----------
+
     match /pacientes/{pacienteId} {
-      allow read, write: if request.auth != null;
+      allow read: if esMiPaciente(pacienteId)
+        || es('administracion')                  // datos de contacto (matriz: E)
+        || profesionalClinico(pacienteId);
+      allow write: if false;
     }
 
-    // 3. PROFESIONALES Y SEDES
-    match /profesionales_publicos/{profesionalId} {
-      allow read: if true;
-      allow write: if request.auth != null && (getRol() in ['admin', 'admin_sistema']);
+    match /relaciones/{id} {
+      allow read: if es('profesional') && resource.data.profesionalId == request.auth.uid;
+      allow write: if false;
     }
 
-    match /profesionales_internos/{profesionalId} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null && (getRol() in ['admin', 'admin_sistema', 'profesional', 'profesional_sanitario']);
-    }
-
-    match /disponibilidad_sedes/{dispoId} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null && (getRol() in ['admin', 'admin_sistema', 'profesional', 'profesional_sanitario']);
-    }
-
-    // NUEVO: Bloqueos de agenda (Vacaciones, festivos y cierres parciales)
-    match /bloqueos_agenda/{bloqueoId} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null && (getRol() in ['admin', 'admin_sistema', 'profesional', 'profesional_sanitario']);
-    }
-
-    match /sedes/{sedeId} {
-      allow read: if true;
-      allow write: if request.auth != null && (getRol() in ['admin', 'admin_sistema']);
-    }
-
-    match /servicios/{servicioId} {
-      allow read: if true;
-      allow write: if request.auth != null && (getRol() in ['admin', 'admin_sistema']);
-    }
-
-    // 4. CITAS
     match /citas/{citaId} {
-      allow read, write: if request.auth != null;
+      allow read: if (es('paciente') && resource.data.pacienteUid == request.auth.uid)
+        || (es('profesional') && resource.data.profesionalId == request.auth.uid)
+        || es('administracion');
+      allow write: if false;
     }
 
-    // 5. ACTOS CLÍNICOS
-    match /actos_clinicos/{actoId} {
-      allow read: if request.auth != null;
-      allow create: if getRol() in ['profesional', 'profesional_sanitario'];
-      allow update: if getRol() in ['admin', 'profesional', 'profesional_sanitario'];
-      allow delete: if false;
+    // Cerrojos de huecos: solo los usa la transacción del servidor.
+    match /huecos/{id} { allow read, write: if false; }
+
+    match /agendas/{id} {
+      allow read: if es('administracion') || es('profesional');
+      allow write: if false;
     }
 
-    // 6. SOLICITUDES DE PRUEBA
-    match /solicitudes_prueba/{solicitudId} {
-      allow read, write: if request.auth != null;
+    match /bloqueos/{id} {
+      allow read: if es('administracion') || es('profesional');
+      allow write: if false;
     }
 
-    // 7. RESULTADOS
-    match /resultados/{resultadoId} {
-      allow read, write: if request.auth != null;
+    // ---------- Historia clínica ----------
+
+    match /actos/{actoId} {
+      // El profesional, con relación vigente, ve lo firmado y sus propios borradores.
+      // El paciente solo ve lo firmado. Administración, sistema, editor y alumno: nada.
+      allow read: if (profesionalClinico(resource.data.pacienteId)
+                      && (resource.data.estado == 'firmado' || resource.data.profesionalId == request.auth.uid))
+        || (resource.data.estado == 'firmado' && esMiPaciente(resource.data.pacienteId));
+      // Un acto firmado no se modifica nunca; los borradores solo los cambia el servidor.
+      allow create, update, delete: if false;
+
+      match /adendas/{adendaId} {
+        allow read, write: if false; // se sirven desde la API junto al acto
+      }
     }
 
-    // 8. ASIGNACIONES DOCENTES
-    match /asignaciones_docentes/{asignacionId} {
-      allow read, write: if request.auth != null;
+    match /solicitudes/{id} {
+      allow read: if (profesionalClinico(resource.data.pacienteId) && resource.data.profesionalId == request.auth.uid)
+        || (resource.data.publicadoEn != null && esMiPaciente(resource.data.pacienteId));
+      allow write: if false;
     }
 
-    // 9. CONTENIDO DEL PORTAL
-    match /contenido_portal/{contenidoId} {
-      allow read: if true;
-      allow write: if getRol() in ['admin', 'admin_sistema', 'editor', 'editor_contenidos'];
+    match /accesos_excepcionales/{id} {
+      allow read: if es('profesional') && resource.data.profesionalId == request.auth.uid;
+      allow write: if false;
     }
 
-    // 10. AUDITORÍA
-    match /auditoria/{logId} {
-      allow read: if request.auth != null && (
-        resource.data.paciente_id == request.auth.uid ||
-        getRol() in ['admin', 'admin_sistema', 'profesional', 'profesional_sanitario']
-      );
-      allow create: if request.auth != null && request.resource.data.usuario_id == request.auth.uid;
-      allow update, delete: if false;
+    // ---------- Auditoría (inmutable) ----------
+
+    match /auditoria/{id} {
+      allow read: if es('admin_sistema') && cuentaActiva();
+      allow create, update, delete: if false;
     }
 
-    match /{document=**} {
-      allow read: if request.auth != null;
+    // ---------- Formación ----------
+
+    // El alumno NUNCA lee el expediente original: lo recibe enmascarado de la API.
+    match /casos/{id} {
+      allow read: if es('profesional') && resource.data.tutorId == request.auth.uid;
+      allow write: if false;
     }
 
+    match /asignaciones/{id} {
+      allow read: if (es('alumno') && resource.data.alumnoUid == request.auth.uid)
+        || (es('profesional') && resource.data.tutorUid == request.auth.uid);
+      allow write: if false;
+    }
+
+    // ---------- Mensajería ----------
+
+    match /conversaciones/{id} {
+      allow read: if (es('profesional') && resource.data.profesionalId == request.auth.uid)
+        || (es('paciente') && resource.data.pacienteUid == request.auth.uid);
+      allow write: if false;
+
+      match /mensajes/{mensajeId} {
+        allow read: if (es('profesional') && get(ruta('conversaciones', id)).data.profesionalId == request.auth.uid)
+          || (es('paciente') && get(ruta('conversaciones', id)).data.pacienteUid == request.auth.uid);
+        allow write: if false;
+      }
+    }
+
+    // ---------- Contenidos ----------
+
+    match /contenidos/{id} {
+      allow read: if es('editor');
+      allow write: if false;
+    }
+
+    // ---------- Notificaciones ----------
+
+    match /notificaciones/{id} {
+      allow read: if autenticado() && resource.data.uid == request.auth.uid;
+      // Lo único que se puede hacer desde el navegador: marcarla como leída.
+      allow update: if autenticado()
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['leida'])
+        && request.resource.data.leida == true;
+      allow create, delete: if false;
+    }
+
+    // ---------- Todo lo demás: denegado ----------
+    match /{documento=**} {
+      allow read, write: if false;
+    }
   }
 }

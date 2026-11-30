@@ -1,29 +1,93 @@
 @import "tailwindcss";
 
-@layer base {
-  body {
-    @apply bg-[#f8fafc] text-slate-900 antialiased;
-  }
+/* Modo oscuro por clase (.dark en <html>), elegido por el usuario. */
+@custom-variant dark (&:where(.dark, .dark *));
 
-  *:focus-visible {
-    @apply outline-2 outline-offset-2 outline-teal-600;
+@theme {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  /* Color de marca: teal clínico */
+  --color-marca-50: #effcfa;
+  --color-marca-100: #c8f5ee;
+  --color-marca-200: #93eadf;
+  --color-marca-300: #57d6ca;
+  --color-marca-400: #2bbcb2;
+  --color-marca-500: #14a098;
+  --color-marca-600: #0d807b;
+  --color-marca-700: #0f6663;
+  --color-marca-800: #115250;
+  --color-marca-900: #124443;
+
+  /* Superficies semánticas: cambian con el modo */
+  --color-fondo: var(--fondo);
+  --color-superficie: var(--superficie);
+  --color-superficie-2: var(--superficie-2);
+  --color-borde: var(--borde);
+  --color-texto: var(--texto);
+  --color-suave: var(--suave);
+  --color-tenue: var(--tenue);
+
+  --radius-xl: 0.875rem;
+  --radius-2xl: 1.125rem;
+
+  --animate-entrar: entrar 0.25s ease-out both;
+  --animate-aparecer: aparecer 0.2s ease-out both;
+  @keyframes entrar {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes aparecer {
+    from { opacity: 0; transform: scale(0.97); }
+    to { opacity: 1; transform: none; }
   }
 }
 
-@layer components {
-  .ui-card {
-    @apply bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6;
+:root {
+  --fondo: #f5f7f9;
+  --superficie: #ffffff;
+  --superficie-2: #f1f4f6;
+  --borde: #e3e8ec;
+  --texto: #0f1d24;
+  --suave: #4a5a64;
+  --tenue: #64737c;
+  color-scheme: light;
+}
+
+.dark {
+  --fondo: #0a0f14;
+  --superficie: #0f161c;
+  --superficie-2: #141d24;
+  --borde: #1f2b33;
+  --texto: #e6edf1;
+  --suave: #a3b2ba;
+  --tenue: #7a8b94;
+  color-scheme: dark;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
   }
-  .ui-btn-primary {
-    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-semibold text-xs rounded-xl shadow-xs transition cursor-pointer disabled:opacity-50;
+  body {
+    @apply bg-fondo text-texto antialiased;
+    font-feature-settings: "cv11", "ss01";
   }
-  .ui-btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-semibold text-xs rounded-xl transition cursor-pointer;
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-marca-500;
   }
-  .ui-input {
-    @apply w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 placeholder:text-slate-400 focus:border-teal-600 transition;
+  ::selection {
+    @apply bg-marca-200 text-marca-900;
   }
-  .ui-badge {
-    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-teal-50 text-teal-700 border border-teal-200/70;
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
   }
 }
