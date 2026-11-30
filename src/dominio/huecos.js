@@ -51,3 +51,34 @@ export function franjasSeSolapan(a, b) {
 export function idCerrojo(profesionalId, inicioISO) {
   return `${profesionalId}_${inicioISO.slice(0, 16).replace(/[-:T]/g, "")}`;
 }
+
+/**
+ * Reparte en columnas las citas que se solapan en la vista de semana, como en
+ * Google Calendar: cada grupo de citas que se pisan comparte el ancho del día.
+ * Se usa la altura que ocupa la tarjeta en pantalla (mínimo 22 px), no solo la
+ * duración, para que las citas cortas tampoco se monten unas sobre otras.
+ * @param {{id: string, ini: number, fin: number}[]} eventos minutos del día
+ * @returns {Map<string, {col: number, cols: number}>}
+ */
+export function repartirColumnas(eventos) {
+  const orden = [...eventos].sort((a, b) => a.ini - b.ini || b.fin - a.fin);
+  const salida = new Map();
+  let grupo = [];
+  let finGrupo = -1;
+  const cerrar = () => {
+    const cols = Math.max(1, ...grupo.map((g) => g.col + 1));
+    for (const g of grupo) salida.set(g.id, { col: g.col, cols });
+    grupo = [];
+  };
+  for (const e of orden) {
+    if (grupo.length && e.ini >= finGrupo) cerrar();
+    // Primera columna libre: la de una cita del grupo que ya haya terminado.
+    const ocupadas = new Set(grupo.filter((g) => g.fin > e.ini).map((g) => g.col));
+    let col = 0;
+    while (ocupadas.has(col)) col++;
+    grupo.push({ ...e, col });
+    finGrupo = Math.max(finGrupo, e.fin);
+  }
+  if (grupo.length) cerrar();
+  return salida;
+}

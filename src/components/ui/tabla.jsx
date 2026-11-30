@@ -128,7 +128,7 @@ export function Filtros({ opciones, valor, cambiar, etiqueta }) {
 
 export function Pestanas({ pestanas, activa, cambiar }) {
   return (
-    <div role="tablist" className="flex gap-1 overflow-x-auto border-b border-borde">
+    <div role="tablist" className="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-borde [scrollbar-width:none]">
       {pestanas.map((p) => (
         <button
           key={p.valor}

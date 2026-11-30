@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { diaLocal, edad, fechaLocal, horaLocal, sumarDias } from "../../src/dominio/fechas";
-import { bloqueoCubre, calcularHuecos, franjasSeSolapan, idCerrojo } from "../../src/dominio/huecos";
+import { bloqueoCubre, calcularHuecos, franjasSeSolapan, idCerrojo, repartirColumnas } from "../../src/dominio/huecos";
 import { enmascararPaciente, enmascararTexto } from "../../src/dominio/enmascarado";
 import { documentoValido, esquemaAgenda, esquemaContenido, esquemaRegistro } from "../../src/dominio/esquemas";
 import { destinoTrasLogin, puedeEntrar } from "../../src/dominio/roles";
@@ -194,5 +194,19 @@ describe("Códigos de respaldo del segundo factor", () => {
   it("no se guarda el código en claro", () => {
     const { codigos, guardados } = generarRespaldo("u1");
     expect(JSON.stringify(guardados)).not.toContain(codigos[0]);
+  });
+});
+
+describe("Calendario: citas que se solapan", () => {
+  it("se reparten en columnas sin pisarse y las que no se tocan ocupan todo el ancho", () => {
+    const r = repartirColumnas([
+      { id: "a", ini: 600, fin: 630 },
+      { id: "b", ini: 600, fin: 640 },
+      { id: "c", ini: 615, fin: 645 },
+      { id: "sola", ini: 700, fin: 730 },
+    ]);
+    expect(new Set(["a", "b", "c"].map((id) => r.get(id).col)).size).toBe(3);
+    expect(r.get("a").cols).toBe(3);
+    expect(r.get("sola")).toEqual({ col: 0, cols: 1 });
   });
 });

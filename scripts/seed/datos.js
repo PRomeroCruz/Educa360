@@ -310,7 +310,7 @@ export const PACIENTES = [
     id: "pac-aeroldo",
     uid: "u-paciente-aeroldo",
     email: "paciente4@educa360.test",
-    nombre: "Æroldo",
+    nombre: "Álvaro",
     apellidos: "O'Connor-Sánchez",
     nacimiento: "1990-01-30",
     telefono: "+34 600 111 027",
@@ -630,6 +630,15 @@ export function generar(hoyDate = new Date()) {
 
   const citas = [];
   const ocupado = new Set();
+  // Agenda de cada paciente: nadie tiene dos citas el mismo día y, como en la
+  // vida real, cada paciente tiene solo unas pocas citas pendientes.
+  const diasPaciente = new Set();
+  const futurasPaciente = new Map();
+  const apuntarPaciente = (pacienteId, dia, futuro) => {
+    diasPaciente.add(`${pacienteId}|${dia}`);
+    if (futuro) futurasPaciente.set(pacienteId, (futurasPaciente.get(pacienteId) ?? 0) + 1);
+  };
+  const MAX_FUTURAS_RELLENO = 3;
   const servicioDe = (profId) =>
     SERVICIOS.find((s) => s.activo && PROFESIONALES.find((p) => p.uid === profId).especialidadIds.includes(s.especialidadId)).id;
   const estadoPara = (inicio) => {
@@ -648,8 +657,10 @@ export function generar(hoyDate = new Date()) {
         const clave = `${profId}|${inicio.toISOString()}`;
         if (ocupado.has(clave)) continue;
         if (desdeDia >= 0 && inicio.getTime() < ahora + 3600_000) continue;
+        if (diasPaciente.has(`${pacienteId}|${dia}`)) continue;
         if (visto++ < n) continue;
         ocupado.add(clave);
+        apuntarPaciente(pacienteId, dia, inicio.getTime() >= ahora);
         const c = {
           id,
           pacienteId,
@@ -702,8 +713,13 @@ export function generar(hoyDate = new Date()) {
         const inicio = fechaLocal(dia, hhmm(h.ini));
         const clave = `${p.uid}|${inicio.toISOString()}`;
         if (ocupado.has(clave) || r() > prob) continue;
+        const candidatos = (p.uid === "prof-mario" ? ["pac-hugo-nino"] : adultos).filter(
+          (id) => !diasPaciente.has(`${id}|${dia}`) && (!futuro || (futurasPaciente.get(id) ?? 0) < MAX_FUTURAS_RELLENO),
+        );
+        if (!candidatos.length) continue;
         ocupado.add(clave);
-        const pacienteId = p.uid === "prof-mario" ? "pac-hugo-nino" : elegir(adultos);
+        const pacienteId = elegir(candidatos);
+        apuntarPaciente(pacienteId, dia, futuro);
         citas.push({
           id: `cita-${p.uid.slice(5)}-${dia}-${hhmm(h.ini).replace(":", "")}`,
           pacienteId,

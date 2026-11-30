@@ -40,6 +40,10 @@ export const plantillas = {
     asunto: "Tu cita en Educa360",
     texto: `Tienes una cita el ${fecha} en ${sede}.\nPuedes consultarla, moverla o cancelarla en ${URL_APP}/paciente/citas`,
   }),
+  recordatorioCita: (fecha, sede) => ({
+    asunto: "Recordatorio: tienes cita mañana",
+    texto: `Te recordamos tu cita del ${fecha} en ${sede}.\nSi no puedes acudir, cámbiala o cancélala en ${URL_APP}/paciente/citas para dejar el hueco a otra persona.`,
+  }),
   citaCancelada: (fecha) => ({
     asunto: "Cita cancelada",
     texto: `Tu cita del ${fecha} ha sido cancelada.\nPuedes pedir otra en ${URL_APP}/paciente/citas/nueva`,

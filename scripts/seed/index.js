@@ -7,6 +7,7 @@
  * Solo funciona contra los emuladores locales: ver seguridad.js.
  */
 import { comprobarEntorno, PROYECTO, vaciarEmuladores } from "./seguridad.js";
+import { cargarCuentasYDatos, quitarTemporales } from "./cargar.js";
 
 async function principal() {
   const reiniciar = process.argv.includes("--reset");
@@ -31,61 +32,11 @@ async function principal() {
     // Sin reiniciar: se quitan solo los datos temporales que puso el seed anterior,
     // para que las fechas relativas a hoy no dejen citas o cerrojos huérfanos.
     // Lo que hayas creado tú desde la app se conserva.
-    let borrados = 0;
-    for (const col of COLECCIONES_TEMPORALES) {
-      const snap = await db.collection(col).where("semilla", "==", true).get();
-      for (let i = 0; i < snap.docs.length; i += 400) {
-        const lote = db.batch();
-        snap.docs.slice(i, i + 400).forEach((d) => lote.delete(d.ref));
-        await lote.commit();
-      }
-      borrados += snap.size;
-    }
-    // Contadores de intentos: se ponen a cero para no quedarse bloqueado probando.
-    const limites = await db.collection("limites").get();
-    for (let i = 0; i < limites.docs.length; i += 400) {
-      const lote = db.batch();
-      limites.docs.slice(i, i + 400).forEach((d) => lote.delete(d.ref));
-      await lote.commit();
-    }
+    const borrados = await quitarTemporales(db, COLECCIONES_TEMPORALES);
     if (borrados) console.log(`· Retirados ${borrados} documentos de la carga anterior.`);
   }
 
-  // 1) Cuentas de Authentication con UID fijo (crear o actualizar)
-  console.log("· Cuentas de prueba…");
-  for (const c of CUENTAS) {
-    const datos = {
-      email: c.email,
-      password: CONTRASENA,
-      displayName: `${c.nombre} ${c.apellidos}`,
-      emailVerified: true,
-      disabled: c.activo === false,
-    };
-    const existe = await auth.getUser(c.uid).catch(() => null);
-    if (existe) await auth.updateUser(c.uid, datos);
-    else await auth.createUser({ uid: c.uid, ...datos });
-    // El rol va en el token (para las reglas) y en usuarios/{uid} (para el servidor).
-    await auth.setCustomUserClaims(c.uid, { rol: c.rol });
-  }
-
-  // 2) Firestore en lotes de 400 escrituras
-  console.log("· Datos de Firestore…");
-  const docs = generar();
-  for (let i = 0; i < docs.length; i += 400) {
-    const lote = db.batch();
-    for (const d of docs.slice(i, i + 400)) lote.set(db.doc(d.ruta), d.datos);
-    await lote.commit();
-  }
-
-  const porColeccion = new Map();
-  for (const d of docs) {
-    const col = d.ruta
-      .split("/")
-      .slice(0, -1)
-      .filter((_, i) => i % 2 === 0)
-      .join("/");
-    porColeccion.set(col, (porColeccion.get(col) ?? 0) + 1);
-  }
+  const porColeccion = await cargarCuentasYDatos({ auth, db, CUENTAS, CONTRASENA, docs: generar() });
 
   console.log("\n✔ Datos de prueba cargados en", ((Date.now() - inicio) / 1000).toFixed(1), "s");
   console.table([...porColeccion.entries()].map(([coleccion, documentos]) => ({ coleccion, documentos })));

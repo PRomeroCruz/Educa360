@@ -15,6 +15,7 @@ const ACCIONES = {
   inicio_sesion: "Inicio de sesión",
   segundo_factor_activado: "Segundo factor activado",
   codigo_respaldo_usado: "Código de respaldo usado",
+  exportacion_datos_propios: "Copia de datos descargada por el paciente",
   codigos_respaldo_regenerados: "Códigos de respaldo renovados",
   lectura_expediente: "Lectura de expediente",
   lectura_historia_propia: "Paciente consulta su historia",

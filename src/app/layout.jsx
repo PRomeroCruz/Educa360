@@ -2,6 +2,7 @@ import { Inter } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
 import { ProveedorSesion } from "@/lib/sesion";
+import { AvisoDemo } from "@/components/demo";
 import { ProveedorToast } from "@/components/ui/pagina";
 import { scriptTema } from "@/lib/tema-script";
 
@@ -47,6 +48,7 @@ export default function RootLayout({ children }) {
         >
           Saltar al contenido
         </a>
+        <AvisoDemo />
         <ProveedorSesion>
           <ProveedorToast>{children}</ProveedorToast>
         </ProveedorSesion>

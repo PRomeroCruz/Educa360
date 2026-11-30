@@ -11,6 +11,7 @@ import { Aviso, Boton, Campo } from "@/components/ui/base";
 import { destinoTrasLogin } from "@/dominio/roles";
 import { esquemaLogin, erroresPorCampo } from "@/dominio/esquemas";
 import { Clock, Eye, EyeOff, LogIn } from "lucide-react";
+import { CuentasDemo } from "@/components/demo";
 
 const MOTIVOS = {
   caducada: "Tu sesión ha caducado por seguridad. Vuelve a entrar para continuar donde estabas.",
@@ -139,6 +140,14 @@ function FormularioAcceso() {
           Regístrate
         </Link>
       </p>
+      <CuentasDemo
+        elegir={(e, c) => {
+          setEmail(e);
+          setContrasena(c);
+          setErrores({});
+          setError("");
+        }}
+      />
     </>
   );
 }

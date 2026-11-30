@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Building2, CalendarCheck, Clock, FileLock2, MessagesSquare, Phone, Stethoscope } from "lucide-react";
+import { ArrowRight, Building2, CalendarCheck, Clock, FileLock2, Info, MessagesSquare, Phone, Stethoscope, UserPlus } from "lucide-react";
 import { catalogo, contenidos } from "@/lib/datos";
 import { useDatos } from "@/lib/usar-datos";
 import { BotonEnlace, Tarjeta } from "@/components/ui/base";
@@ -61,7 +61,7 @@ export default function Portada() {
 
       {destacados.length > 0 && (
         <section className="mx-auto max-w-6xl px-4 pb-12 sm:px-6">
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className={destacados.length > 1 ? "grid gap-4 md:grid-cols-2" : "grid gap-4"}>
             {destacados.map((c) => (
               <Link
                 key={c.slug}
@@ -104,6 +104,29 @@ export default function Portada() {
         </div>
       </section>
 
+      <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+        <h2 className="text-2xl font-semibold tracking-tight">Cómo funciona</h2>
+        <p className="mt-1 text-sm text-tenue">En tres pasos, sin llamadas ni esperas.</p>
+        <ol className="mt-6 grid gap-4 md:grid-cols-3">
+          {[
+            { i: UserPlus, t: "Crea tu cuenta", d: "Con tu correo y tu documento. La clínica comprueba tu identidad en tu primera visita." },
+            { i: CalendarCheck, t: "Elige hueco", d: "Especialidad, profesional, sede y hora. Te llega la confirmación y un recordatorio el día antes." },
+            { i: FileLock2, t: "Consulta tu historia", d: "Tus informes y resultados, cuando tu profesional los publique. Y quién ha visto tus datos." },
+          ].map(({ i: Icono, t, d }, n) => (
+            <li key={t} className="relative rounded-2xl border border-borde bg-superficie p-5">
+              <span className="absolute right-5 top-4 text-3xl font-semibold text-borde tabular" aria-hidden>
+                {n + 1}
+              </span>
+              <span className="mb-3 flex size-9 items-center justify-center rounded-xl bg-marca-50 text-marca-600 dark:bg-marca-900/40 dark:text-marca-300">
+                <Icono className="size-4" aria-hidden />
+              </span>
+              <p className="font-semibold">{t}</p>
+              <p className="mt-1 text-sm text-tenue">{d}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
       {servicios.length > 0 && (
         <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
           <h2 className="text-2xl font-semibold tracking-tight">Servicios destacados</h2>
@@ -138,15 +161,20 @@ export default function Portada() {
           ))}
         </div>
         {paginas.length > 0 && (
-          <ul className="mt-10 flex flex-wrap gap-x-6 gap-y-2 text-sm">
-            {paginas.map((p) => (
-              <li key={p.slug}>
-                <Link href={`/informacion/${p.slug}`} className="font-medium text-marca-600 hover:underline dark:text-marca-300">
-                  {p.titulo}
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <div className="mt-10 rounded-2xl border border-borde bg-superficie p-5">
+            <p className="flex items-center gap-2 text-sm font-semibold">
+              <Info className="size-4 text-marca-600 dark:text-marca-300" aria-hidden /> Información útil
+            </p>
+            <ul className="mt-2 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+              {paginas.map((p) => (
+                <li key={p.slug}>
+                  <Link href={`/informacion/${p.slug}`} className="font-medium text-marca-600 hover:underline dark:text-marca-300">
+                    {p.titulo}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
       </section>
     </>
