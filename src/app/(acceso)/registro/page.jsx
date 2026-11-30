@@ -131,7 +131,14 @@ export default function PaginaRegistro() {
         <Casilla
           checked={f.aceptaPrivacidad}
           onChange={(v) => setF((x) => ({ ...x, aceptaPrivacidad: v }))}
-          etiqueta="He leído y acepto la política de privacidad"
+          etiqueta={
+            <>
+              He leído y acepto la{" "}
+              <Link href="/privacidad" target="_blank" className="font-medium text-marca-600 underline dark:text-marca-300">
+                política de privacidad
+              </Link>
+            </>
+          }
           descripcion="Tus datos se usan solo para tu atención sanitaria. Puedes ejercer tus derechos en cualquier momento."
           error={errores.aceptaPrivacidad}
         />

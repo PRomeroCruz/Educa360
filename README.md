@@ -1,11 +1,60 @@
+<div align="center">
+
+<img src="src/app/icon.svg" width="72" alt="Logo de Educa360">
+
 # Educa360 · Portal clínico
 
-Portal de una clínica con seis perfiles: **paciente**, **profesional sanitario**, **administración**,
-**administrador del sistema**, **alumno en prácticas** y **editor de contenidos**.
-Next.js 16 + React 19 + JavaScript + Tailwind 4 + Firebase (Authentication y Firestore).
+**Portal web de una clínica con citas, historia clínica y mensajería para seis perfiles de usuario,
+con permisos validados en el servidor, verificación en dos pasos y auditoría pensada para el RGPD.**
 
-> Proyecto de prácticas. **Todos los datos son ficticios.** Antes de usarlo con pacientes reales,
-> lee [`docs/SEGURIDAD-Y-RGPD.md`](docs/SEGURIDAD-Y-RGPD.md).
+[![Comprobaciones](https://github.com/PRomeroCruz/educa360/actions/workflows/comprobaciones.yml/badge.svg)](https://github.com/PRomeroCruz/educa360/actions/workflows/comprobaciones.yml)
+![Next.js](https://img.shields.io/badge/Next.js-16-000?logo=nextdotjs)
+![React](https://img.shields.io/badge/React-19-149eca?logo=react&logoColor=white)
+![Firebase](https://img.shields.io/badge/Firebase-Auth%20%2B%20Firestore-ffca28?logo=firebase&logoColor=black)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind-4-38bdf8?logo=tailwindcss&logoColor=white)
+
+<!-- Cuando publiques la demo, cambia la línea siguiente por el enlace real. -->
+**Demo:** _próximamente_ · **Autor:** [Pablo Andrés Romero Cruz](https://www.linkedin.com/in/pablo-romero-cruz-708b95419/)
+
+</div>
+
+> Proyecto de las prácticas (FCT) del CFGS de Desarrollo de Aplicaciones Web. **Todos los datos son ficticios.**
+> Antes de usarlo con pacientes reales, lee [`docs/SEGURIDAD-Y-RGPD.md`](docs/SEGURIDAD-Y-RGPD.md).
+
+## Capturas
+
+| Panel del paciente | Pedir cita |
+|---|---|
+| ![Panel del paciente](docs/capturas/panel-paciente.png) | ![Pedir cita](docs/capturas/pedir-cita.png) |
+| **Agenda del profesional** | **Calendario de administración** |
+| ![Agenda del profesional](docs/capturas/agenda-profesional.png) | ![Calendario de administración](docs/capturas/calendario-administracion.png) |
+| **Historia clínica del paciente** | **Auditoría de accesos** |
+| ![Historia clínica](docs/capturas/historia-paciente.png) | ![Auditoría](docs/capturas/auditoria.png) |
+
+## Qué hace
+
+| Perfil | Puede |
+|---|---|
+| **Paciente** | Pedir, mover y cancelar citas; ver su historia y resultados; descargar sus datos o un informe en PDF; ver quién ha consultado su información; escribir a su profesional |
+| **Profesional sanitario** | Agenda; expedientes de sus pacientes; redactar y firmar consultas; corregir con adendas; pedir pruebas y publicar resultados; acceso excepcional con motivo |
+| **Administración** | Citas y calendario de la clínica; pacientes; agendas y bloqueos; profesionales; catálogo; cuentas y roles |
+| **Administrador de sistema** | Solo la auditoría: quién hizo qué y cuándo |
+| **Alumno en prácticas** | Casos formativos asignados, con los datos del paciente enmascarados |
+| **Editor** | Páginas de información pública |
+
+## Lo más destacable técnicamente
+
+- **Permisos en dos barreras.** Toda escritura y toda lectura clínica pasa por el servidor (Admin SDK), y las
+  reglas de Firestore lo niegan todo por defecto. **27 pruebas automáticas** de reglas lo comprueban.
+- **Relación asistencial.** Un profesional solo ve a pacientes que ha atendido en los últimos 2 años; fuera de eso,
+  acceso excepcional de 12 h con motivo escrito, que queda registrado y el paciente puede ver.
+- **Seguridad de la cuenta.** Verificación en dos pasos (TOTP, RFC 6238) con 10 códigos de respaldo de un solo
+  uso, límite de intentos en registro, recuperación y segundo factor, y cierre por inactividad.
+- **RGPD.** Auditoría inmutable, avisos por correo sin datos clínicos, enmascarado para alumnado y exportación
+  de los datos del paciente (derechos de acceso y portabilidad).
+- **Reservas sin solapes.** Transacciones con un documento de cerrojo por hueco.
+- **Eficiencia.** Caché en servidor y cliente, recuentos con `count()`, paginación por cursor y búsqueda indexada.
+- **Calidad.** Pruebas unitarias, de reglas y de extremo a extremo (Playwright); integración continua en GitHub Actions.
 
 ---
 
@@ -106,6 +155,9 @@ Para probarlos: en la pantalla del código, pulsa «¿Has perdido el móvil? Usa
 Sin SMTP configurado, los correos (verificación, recuperación, avisos de citas…) no salen:
 se guardan y se leen en <http://localhost:3000/dev/correos>. Esa página no funciona fuera de los emuladores.
 
+Desde esa misma página, el botón **Enviar recordatorios de mañana** lanza a mano la tarea que en producción
+se ejecuta cada tarde (correo y aviso en la app a cada paciente con cita al día siguiente).
+
 ---
 
 ## 4. Comprobaciones
@@ -114,7 +166,11 @@ se guardan y se leen en <http://localhost:3000/dev/correos>. Esa página no func
 npm test              # pruebas unitarias (fechas, huecos, enmascarado, TOTP, validaciones)
 npm run test:reglas   # batería de permisos contra el emulador (para antes `npm run dev`)
 npm run verificar     # las dos
+npm run e2e           # recorridos en un navegador real (Playwright; arranca la app si hace falta)
+npm run capturas      # regenera las imágenes de este README en docs/capturas/
 ```
+
+La primera vez que uses Playwright, instala su navegador: `npx playwright install chromium`.
 
 La lista de permisos críticos y su prueba está en [`tests/PERMISOS-CRITICOS.md`](tests/PERMISOS-CRITICOS.md).
 

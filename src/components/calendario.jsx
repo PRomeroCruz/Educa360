@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Boton, cx } from "@/components/ui/base";
 import { COLOR_CITA, TEXTO_CITA } from "@/components/dominio";
+import { repartirColumnas } from "@/dominio/huecos";
 import { diaLocal, diaSemana, diasEntre, fechaLocal, formatoMes, partesEnZona, sumarDias } from "@/dominio/fechas";
 
 const HORA_INI = 8;
@@ -221,19 +222,40 @@ export function Calendario({
                       />
                     );
                   })()}
-                {(porDia.get(d) ?? []).map((c) => {
+                {(() => {
+                  const delDia = (porDia.get(d) ?? []).filter((c) => {
+                    const ini = minutosDelDia(c.inicio);
+                    return ini >= HORA_INI * 60 && ini < HORA_FIN * 60;
+                  });
+                  // Minutos que ocupa cada tarjeta en pantalla (al menos 22 px de alto).
+                  const minMin = (24 / ALTO_HORA) * 60;
+                  const columnas = repartirColumnas(
+                    delDia.map((c) => {
+                      const ini = minutosDelDia(c.inicio);
+                      return { id: c.id, ini, fin: Math.max(minutosDelDia(c.fin), ini + minMin) };
+                    }),
+                  );
+                  return delDia.map((c) => {
                   const ini = minutosDelDia(c.inicio);
                   const fin = minutosDelDia(c.fin);
                   const top = ((ini - HORA_INI * 60) / 60) * ALTO_HORA;
                   const alto = Math.max(22, ((fin - ini) / 60) * ALTO_HORA - 2);
-                  if (ini < HORA_INI * 60 || ini >= HORA_FIN * 60) return null;
+                  const { col, cols } = columnas.get(c.id) ?? { col: 0, cols: 1 };
+                  const estrecha = cols > 2;
                   return (
                     <button
                       key={c.id}
                       onClick={() => alPulsarCita(c)}
-                      style={{ top, height: alto }}
+                      style={{
+                        top,
+                        height: alto,
+                        left: `calc(${(col * 100) / cols}% + 2px)`,
+                        width: `calc(${100 / cols}% - 4px)`,
+                      }}
+                      title={`${etiqueta(c)} · ${c.servicioNombre ?? ""}`}
                       className={cx(
-                        "absolute inset-x-1 z-20 overflow-hidden rounded-lg border-l-[3px] px-2 py-1 text-left text-[11px] leading-tight shadow-sm",
+                        "absolute z-20 overflow-hidden rounded-lg border-l-[3px] py-1 text-left leading-tight shadow-sm hover:z-30 hover:shadow-md",
+                        estrecha ? "px-1 text-[10px]" : "px-2 text-[11px]",
                         COLOR_CITA[c.estado],
                       )}
                       aria-label={`${etiqueta(c)}, ${TEXTO_CITA[c.estado]}`}
@@ -243,11 +265,13 @@ export function Calendario({
                           new Date(c.inicio),
                         )}
                       </span>{" "}
-                      <span className="font-medium">{etiqueta(c)}</span>
-                      {alto > 34 && <span className="block truncate opacity-80">{c.servicioNombre}</span>}
+                      {!estrecha && <span className="font-medium">{etiqueta(c)}</span>}
+                      {estrecha && <span className="block truncate">{etiqueta(c)}</span>}
+                      {alto > 34 && !estrecha && <span className="block truncate opacity-80">{c.servicioNombre}</span>}
                     </button>
                   );
-                })}
+                  });
+                })()}
               </div>
             ))}
           </div>

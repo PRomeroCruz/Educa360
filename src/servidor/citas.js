@@ -58,6 +58,48 @@ async function validarHueco(profesionalId, sedeId, inicioISO) {
   return hueco;
 }
 
+const ACTIVAS = ["pendiente", "confirmada"];
+const MAX_CITAS_ACTIVAS_PACIENTE = 6;
+
+/**
+ * Reglas de la agenda del propio paciente (además de que el hueco esté libre):
+ * - no puede tener dos citas que se solapen, aunque sean con profesionales distintos;
+ * - no puede tener dos citas de la misma especialidad el mismo día;
+ * - si la pide él mismo, como mucho 6 citas activas a la vez (evita acaparar huecos).
+ * @param {string} [excluirId] la propia cita, al moverla
+ */
+async function comprobarAgendaPaciente(s, pacienteId, hueco, especialidadId, excluirId) {
+  const dia = diaLocal(new Date(hueco.inicio));
+  const [delDia, futuras] = await Promise.all([
+    db
+      .collection("citas")
+      .where("pacienteId", "==", pacienteId)
+      .where("inicio", ">=", ts(fechaLocal(dia, "00:00")))
+      .where("inicio", "<", ts(fechaLocal(sumarDias(dia, 1), "00:00")))
+      .get(),
+    s.rol === "paciente" && !excluirId
+      ? db.collection("citas").where("pacienteId", "==", pacienteId).where("inicio", ">=", Timestamp.now()).get()
+      : null,
+  ]);
+  const ini = new Date(hueco.inicio).getTime();
+  const fin = new Date(hueco.fin).getTime();
+  for (const d of delDia.docs) {
+    if (d.id === excluirId || !ACTIVAS.includes(d.get("estado"))) continue;
+    if (d.get("inicio").toMillis() < fin && d.get("fin").toMillis() > ini) {
+      throw new ErrorApi("CONFLICTO", "El paciente ya tiene otra cita a esa hora. Elige otro hueco.");
+    }
+    if (d.get("especialidadId") === especialidadId) {
+      throw new ErrorApi("CONFLICTO", "El paciente ya tiene una cita de esta especialidad ese día. Elige otro día.");
+    }
+  }
+  if (futuras && futuras.docs.filter((d) => ACTIVAS.includes(d.get("estado"))).length >= MAX_CITAS_ACTIVAS_PACIENTE) {
+    throw new ErrorApi(
+      "CONFLICTO",
+      `Ya tienes ${MAX_CITAS_ACTIVAS_PACIENTE} citas pendientes. Cancela alguna que no necesites o llama a la clínica.`,
+    );
+  }
+}
+
 /**
  * Reserva (Sprint 7). Comprobar y reservar ocurre en UNA transacción del servidor:
  * el documento `huecos/{profesional_inicio}` actúa de cerrojo, así que si dos
@@ -82,6 +124,7 @@ export async function reservar(s, d) {
     throw new ErrorApi("DATOS_NO_VALIDOS", "La ficha del paciente no está activa.");
 
   const hueco = await validarHueco(d.profesionalId, d.sedeId, d.inicio);
+  await comprobarAgendaPaciente(s, pacienteId, hueco, servicio.especialidadId);
   const cerrojo = db.collection("huecos").doc(idCerrojo(d.profesionalId, hueco.inicio));
   const refCita = db.collection("citas").doc();
   const relacion = datosRelacion(d.profesionalId, pacienteId, new Date(hueco.fin));
@@ -173,13 +216,21 @@ export async function cambiarCita(s, id, a) {
       throw new ErrorApi("CONFLICTO", `Solo puedes cambiar la cita con ${ANTELACION_PACIENTE_H} h de antelación. Llama a la clínica.`);
     }
     const hueco = await validarHueco(cita.profesionalId, a.sedeId, a.inicio);
+    await comprobarAgendaPaciente(s, cita.pacienteId, hueco, cita.especialidadId, id);
     const nuevo = db.collection("huecos").doc(idCerrojo(cita.profesionalId, hueco.inicio));
     const viejo = db.collection("huecos").doc(idCerrojo(cita.profesionalId, cita.inicio));
     await db.runTransaction(async (tx) => {
       if ((await tx.get(nuevo)).exists) throw new ErrorApi("HUECO_OCUPADO", "Ese hueco se acaba de ocupar. Elige otro.");
       tx.create(nuevo, { citaId: id, profesionalId: cita.profesionalId, inicio: ts(hueco.inicio) });
       tx.delete(viejo);
-      tx.update(ref, { inicio: ts(hueco.inicio), fin: ts(hueco.fin), sedeId: a.sedeId, actualizadoEn: Timestamp.now() });
+      // Al cambiar de día, el recordatorio debe volver a enviarse.
+      tx.update(ref, {
+        inicio: ts(hueco.inicio),
+        fin: ts(hueco.fin),
+        sedeId: a.sedeId,
+        recordatorioEnviadoEn: null,
+        actualizadoEn: Timestamp.now(),
+      });
     });
     const cuando = formatoFechaHora(hueco.inicio);
     const sede = n.sede.get(a.sedeId)?.nombre ?? "la clínica";

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { KeyRound, Mail, RefreshCw } from "lucide-react";
+import { BellRing, KeyRound, Mail, RefreshCw } from "lucide-react";
 import { api } from "@/lib/api";
 import { useDatos } from "@/lib/usar-datos";
 import { Boton, Tarjeta } from "@/components/ui/base";
@@ -12,6 +12,21 @@ import { formatoFechaHora } from "@/dominio/fechas";
 export default function BandejaDesarrollo() {
   const [vuelta, setVuelta] = useState(0);
   const d = useDatos(`dev-${vuelta}`, () => api("/api/dev"));
+  const [recordando, setRecordando] = useState(false);
+  const [resultado, setResultado] = useState("");
+
+  async function recordar() {
+    setRecordando(true);
+    try {
+      const r = await api("/api/tareas/recordatorios");
+      setResultado(`Citas de mañana (${r.dia}): ${r.citas}. Recordatorios enviados ahora: ${r.enviados}.`);
+      setVuelta((v) => v + 1);
+    } catch {
+      setResultado("No se han podido enviar los recordatorios.");
+    } finally {
+      setRecordando(false);
+    }
+  }
   useEffect(() => {
     const t = setInterval(() => setVuelta((v) => v + 1), 10_000);
     return () => clearInterval(t);
@@ -36,10 +51,16 @@ export default function BandejaDesarrollo() {
           <h1 className="text-2xl font-semibold tracking-tight">Bandeja de correos y códigos</h1>
           <p className="text-sm text-tenue">Se actualiza cada 10 segundos. Fuera de los emuladores esta página no funciona.</p>
         </div>
-        <Boton variante="secundario" icono={<RefreshCw className="size-4" />} onClick={() => setVuelta((v) => v + 1)}>
-          Actualizar
-        </Boton>
+        <div className="flex flex-wrap gap-2">
+          <Boton variante="secundario" icono={<BellRing className="size-4" />} cargando={recordando} onClick={recordar}>
+            Enviar recordatorios de mañana
+          </Boton>
+          <Boton variante="secundario" icono={<RefreshCw className="size-4" />} onClick={() => setVuelta((v) => v + 1)}>
+            Actualizar
+          </Boton>
+        </div>
       </div>
+      {resultado && <p className="mb-4 rounded-xl bg-superficie-2 px-4 py-2.5 text-sm">{resultado}</p>}
       <ConEstados cargando={d.cargando} error={d.error} datos={d.datos} reintentar={d.recargar}>
         {(x) => (
           <div className="grid gap-6 lg:grid-cols-[1fr_320px]">

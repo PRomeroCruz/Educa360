@@ -12,6 +12,32 @@ import { CodigosRespaldo } from "@/components/codigos-respaldo";
 import { Cargando, EstadoError } from "@/components/ui/estados";
 import { destinoTrasLogin } from "@/dominio/roles";
 import { cx } from "@/lib/cx";
+import { MODO_DEMO } from "@/lib/demo";
+
+/** Demo pública: muestra el código actual de la cuenta de prueba (ver /api/demo/codigo). */
+function CodigoDemo({ usar }) {
+  const [vuelta, setVuelta] = useState(0);
+  const d = useDatos(`demo-codigo-${vuelta}`, () => api("/api/demo/codigo"));
+  useEffect(() => {
+    const t = setTimeout(() => setVuelta((v) => v + 1), ((d.datos?.caducaEnSegundos ?? 30) + 1) * 1000);
+    return () => clearTimeout(t);
+  }, [d.datos]);
+  if (!d.datos) return null;
+  return (
+    <div className="mt-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-center text-sm dark:border-amber-800 dark:bg-amber-950/30">
+      <p className="text-xs text-amber-900/80 dark:text-amber-200/80">Demo: tu código ahora mismo es</p>
+      <button
+        type="button"
+        onClick={() => usar(d.datos.codigo)}
+        className="mt-1 font-mono text-2xl font-semibold tracking-[0.3em] text-amber-950 hover:underline dark:text-amber-100"
+        title="Pulsa para escribirlo"
+      >
+        {d.datos.codigo}
+      </button>
+      <p className="text-[11px] text-amber-900/70 dark:text-amber-200/70">Cambia en {d.datos.caducaEnSegundos} s · pulsa para usarlo</p>
+    </div>
+  );
+}
 
 function Contenido() {
   const router = useRouter();
@@ -193,6 +219,7 @@ function Contenido() {
           Usar otra cuenta
         </Boton>
       </form>
+      {MODO_DEMO && <CodigoDemo usar={(c) => setCodigo(c)} />}
       {usaEmuladores && (
         <p className="mt-4 text-center text-xs text-tenue">
           Desarrollo: los códigos actuales de las cuentas de prueba están en{" "}

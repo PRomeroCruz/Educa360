@@ -55,6 +55,7 @@ export const miCuenta = {
   guardarPerfil: (datos) => api("/api/paciente/perfil", "PATCH", datos),
   historia: () => api("/api/paciente/historia"),
   accesos: () => api("/api/paciente/accesos"),
+  exportar: () => api("/api/paciente/exportar"),
 };
 
 export const actos = {

@@ -53,6 +53,7 @@ export const ACCESO_SECCION = {
   mensajes: ["paciente", "profesional"],
   notificaciones: [...ROLES],
   cuenta: [...ROLES],
+  informe: ["paciente"],
 };
 
 export function puedeEntrar(rol, ruta) {
