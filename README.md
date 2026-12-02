@@ -11,10 +11,6 @@
 <p>
   <a href="docs/TECNICO.md">Documentación técnica</a>
   &nbsp;·&nbsp;
-  <a href="docs/ARQUITECTURA.md">Arquitectura</a>
-  &nbsp;·&nbsp;
-  <a href="docs/SEGURIDAD-Y-RGPD.md">Seguridad y RGPD</a>
-  &nbsp;·&nbsp;
   <a href="#autor">Autor</a>
 </p>
 

@@ -14,8 +14,6 @@
 - [Estructura del proyecto](#estructura-del-proyecto)
 - [Problemas frecuentes](#problemas-frecuentes)
 
-Más detalle en [ARQUITECTURA.md](ARQUITECTURA.md), [DECISIONES.md](DECISIONES.md) y [SEGURIDAD-Y-RGPD.md](SEGURIDAD-Y-RGPD.md).
-
 ## Requisitos e instalación
 
 - Node.js 20 o superior
@@ -143,7 +141,7 @@ src/
   lib/                cliente Firebase, cliente de la API, capa de datos, sesión y tema
 scripts/seed/         carga de datos de prueba
 tests/                unidad/ y reglas/
-docs/                 arquitectura, decisiones, seguridad y despliegue
+docs/                 documentación técnica y capturas
 firestore.rules       reglas de seguridad (segunda barrera)
 ```
 
